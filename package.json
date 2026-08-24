@@ -1,0 +1,19 @@
+{
+  "name": "pulse-desk",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Test harness for Pulse Desk domain core (countdown, metronome, dice)",
+  "scripts": {
+    "test": "node --test test/unit/*.test.js test/integration/*.test.js test/e2e/*.test.js",
+    "test:unit": "node --test test/unit/*.test.js",
+    "test:integration": "node --test test/integration/*.test.js",
+    "test:e2e": "node --test test/e2e/*.test.js",
+    "test:coverage": "c8 --check-coverage --lines 100 --functions 100 --branches 95 --statements 100 --include 'pulse-desk@alex/pd_core.js' --reporter text --reporter lcov node --test test/unit/*.test.js test/integration/*.test.js test/e2e/*.test.js",
+    "test:mutation": "npx --yes @stryker-mutator/core@8.7.1 run",
+    "test:all": "npm run test:coverage && npm run test:mutation"
+  },
+  "devDependencies": {
+    "@stryker-mutator/core": "^8.7.1",
+    "c8": "^10.1.3"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "uuid": "metronome-desk@alex",
+  "name": "Pulse Metronome",
+  "description": "Metronome with optional uniform tones.",
+  "version": "1.0.0",
+  "author": "Alexander Mäule",
+  "max-instances": 1
+}
+

@@ -1,0 +1,85 @@
+{
+  "head-timer": {
+    "type": "header",
+    "description": "Timer defaults"
+  },
+  "default_duration_ms": {
+    "type": "scale",
+    "default": 300000,
+    "min": 60000,
+    "max": 3600000,
+    "step": 60000,
+    "description": "Default countdown length (ms)",
+    "tooltip": "Used when you first open the desklet or press Reset after changing settings. 60000 = 1 minute."
+  },
+  "head-metronome": {
+    "type": "header",
+    "description": "Metronome defaults"
+  },
+  "default_bpm": {
+    "type": "scale",
+    "default": 100,
+    "min": 30,
+    "max": 300,
+    "step": 1,
+    "description": "Default BPM",
+    "tooltip": "Beats per minute when the desklet starts."
+  },
+  "beats_per_measure": {
+    "type": "scale",
+    "default": 4,
+    "min": 1,
+    "max": 12,
+    "step": 1,
+    "description": "Beats per measure",
+    "tooltip": "Beat 1 of each measure is the accent (stronger flash / click)."
+  },
+  "head-dice": {
+    "type": "header",
+    "description": "Dice"
+  },
+  "dice_set": {
+    "type": "entry",
+    "default": "1, 2, 3, 4, 5, 6",
+    "description": "Numbers on each die",
+    "tooltip": "Faces to roll from. Use commas and ranges, e.g. 1-6 or 2, 4, 8, 10-12. Max 64 unique values from 1 to 9999. Every die uses the same set."
+  },
+  "dice_count": {
+    "type": "scale",
+    "default": 1,
+    "min": 1,
+    "max": 8,
+    "step": 1,
+    "description": "How many dice to roll",
+    "tooltip": "Roll this many dice at once (1–8). You can also change this with the chips on the desklet."
+  },
+  "head-feedback": {
+    "type": "header",
+    "description": "Sound & display"
+  },
+  "sound_enabled": {
+    "type": "switch",
+    "default": true,
+    "description": "Play click / chime sounds",
+    "tooltip": "Metronome click and timer-done chime via the system sound player when available. Visual feedback always works."
+  },
+  "flash_beat": {
+    "type": "switch",
+    "default": true,
+    "description": "Flash on each beat",
+    "tooltip": "Briefly highlight the beat indicator. Status text always shows the beat number too."
+  },
+  "head-display": {
+    "type": "header",
+    "description": "Layout"
+  },
+  "panel_width": {
+    "type": "scale",
+    "default": 360,
+    "min": 280,
+    "max": 520,
+    "step": 10,
+    "description": "Desklet width (px)",
+    "tooltip": "Overall width. Layout stays readable on narrow and wide settings."
+  }
+}

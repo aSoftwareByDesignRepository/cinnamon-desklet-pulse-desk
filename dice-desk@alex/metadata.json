@@ -1,0 +1,9 @@
+{
+  "uuid": "dice-desk@alex",
+  "name": "Pulse Dice",
+  "description": "Dice roller (1–8 dice at once) from a custom number set.",
+  "version": "1.0.0",
+  "author": "Alexander Mäule",
+  "max-instances": 1
+}
+

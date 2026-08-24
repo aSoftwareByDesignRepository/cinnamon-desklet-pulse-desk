@@ -1,0 +1,39 @@
+{
+  "head-timer": {
+    "type": "header",
+    "description": "Timer defaults"
+  },
+  "default_duration_ms": {
+    "type": "scale",
+    "default": 300000,
+    "min": 60000,
+    "max": 3600000,
+    "step": 60000,
+    "description": "Default countdown length (ms)",
+    "tooltip": "Used when you first open the desklet or press Reset after changing settings. 60000 = 1 minute."
+  },
+  "head-feedback": {
+    "type": "header",
+    "description": "Sound"
+  },
+  "sound_enabled": {
+    "type": "switch",
+    "default": true,
+    "description": "Play timer-done sound",
+    "tooltip": "Visual feedback always works even if sound playback is not available."
+  },
+  "head-display": {
+    "type": "header",
+    "description": "Layout"
+  },
+  "panel_width": {
+    "type": "scale",
+    "default": 360,
+    "min": 280,
+    "max": 520,
+    "step": 10,
+    "description": "Desklet width (px)",
+    "tooltip": "Overall width. Layout stays readable on narrow and wide settings."
+  }
+}
+

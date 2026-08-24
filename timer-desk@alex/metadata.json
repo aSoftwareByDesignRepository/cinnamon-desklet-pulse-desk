@@ -1,0 +1,9 @@
+{
+  "uuid": "timer-desk@alex",
+  "name": "Pulse Timer",
+  "description": "Countdown timer with clear presets and a Restart option.",
+  "version": "1.0.0",
+  "author": "Alexander Mäule",
+  "max-instances": 1
+}
+

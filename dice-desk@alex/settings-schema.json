@@ -1,0 +1,45 @@
+{
+  "head-dice": {
+    "type": "header",
+    "description": "Dice settings"
+  },
+  "dice_set": {
+    "type": "entry",
+    "default": "1, 2, 3, 4, 5, 6",
+    "description": "Number set",
+    "tooltip": "Faces to roll from. Use commas and ranges, e.g. 1-6 or 2, 4, 8, 10-12. Max 64 unique values from 1 to 9999."
+  },
+  "dice_count": {
+    "type": "scale",
+    "default": 1,
+    "min": 1,
+    "max": 8,
+    "step": 1,
+    "description": "How many dice to roll",
+    "tooltip": "Roll this many dice at once (1–8)."
+  },
+  "head-feedback": {
+    "type": "header",
+    "description": "Sound"
+  },
+  "sound_enabled": {
+    "type": "switch",
+    "default": true,
+    "description": "Play roll sound",
+    "tooltip": "Visual feedback always works even if sound playback is not available."
+  },
+  "head-display": {
+    "type": "header",
+    "description": "Layout"
+  },
+  "panel_width": {
+    "type": "scale",
+    "default": 360,
+    "min": 280,
+    "max": 520,
+    "step": 10,
+    "description": "Desklet width (px)",
+    "tooltip": "Overall width. Layout stays readable on narrow and wide settings."
+  }
+}
+

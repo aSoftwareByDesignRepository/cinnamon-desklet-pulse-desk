@@ -1,0 +1,325 @@
+/* Pulse Desk — visual style
+ *
+ * Self-contained high-contrast surface (legible on any wallpaper).
+ * WCAG 2.1 AA: body text ≥ 4.5:1, large display ≥ 3:1, focus rings ≥ 3:1.
+ * Status never by color alone — labels + icons carry meaning.
+ * Resting borders are 2px so focus rings never shift layout.
+ */
+
+/* ---- Root --------------------------------------------------------------- */
+.pulse-desk-root {
+  padding: 16px;
+  spacing: 14px;
+  border-radius: 16px;
+  background-color: rgba(24, 26, 33, 0.98);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f4f5f7;
+}
+
+.pulse-desk-header {
+  spacing: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.pulse-desk-title {
+  font-weight: bold;
+  font-size: 1.3em;
+  color: #ffffff;
+}
+
+.pulse-desk-subtitle {
+  font-size: 0.85em;
+  color: #c5cad3;
+}
+
+/* ---- Sections ----------------------------------------------------------- */
+.pulse-desk-section {
+  spacing: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pulse-desk-section-label {
+  font-size: 0.75em;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  color: #9aa3b2;
+  padding-bottom: 2px;
+}
+
+.pulse-desk-section-timer .pulse-desk-section-label {
+  color: #7fb0ff;
+}
+
+.pulse-desk-section-beat .pulse-desk-section-label {
+  color: #ffb86c;
+}
+
+.pulse-desk-section-dice .pulse-desk-section-label {
+  color: #7dffa3;
+}
+
+/* ---- Big readouts ------------------------------------------------------- */
+.pulse-desk-display {
+  font-weight: bold;
+  font-size: 2.4em;
+  color: #ffffff;
+  text-align: center;
+}
+
+.pulse-desk-display-done {
+  color: #7dffa3;
+}
+
+.pulse-desk-display-paused {
+  color: #ffd24c;
+}
+
+.pulse-desk-beat-display {
+  font-weight: bold;
+  font-size: 2.1em;
+  color: #ffffff;
+  text-align: center;
+}
+
+.pulse-desk-beat-flash {
+  color: #ffb86c;
+}
+
+.pulse-desk-beat-accent {
+  color: #ff7b72;
+}
+
+.pulse-desk-dice-result {
+  font-weight: bold;
+  font-size: 2.2em;
+  color: #7dffa3;
+  text-align: center;
+  min-height: 1.2em;
+}
+
+.pulse-desk-dice-result-empty {
+  color: #9aa3b2;
+  font-size: 1.4em;
+  font-weight: normal;
+}
+
+.pulse-desk-dice-sum {
+  font-size: 1.05em;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  padding-bottom: 2px;
+}
+
+.pulse-desk-chip-dice.pulse-desk-chip-active {
+  background-color: #2f9e5d;
+  color: #ffffff;
+}
+
+.pulse-desk-chip-dice.pulse-desk-chip-active:hover {
+  background-color: #3cbc72;
+}
+
+.pulse-desk-chip-dice {
+  min-width: 2.4em;
+  text-align: center;
+}
+
+.pulse-desk-hint {
+  font-size: 0.85em;
+  color: #c5cad3;
+  text-align: center;
+}
+
+/* ---- Chips / presets ---------------------------------------------------- */
+.pulse-desk-chip-row {
+  spacing: 6px;
+}
+
+.pulse-desk-dice-count-rows {
+  spacing: 6px;
+}
+
+.pulse-desk-chip {
+  font-size: 0.9em;
+  padding: 6px 12px;
+  border-radius: 13px;
+  color: #e7e9ee;
+  background-color: rgba(255, 255, 255, 0.10);
+  border: 2px solid transparent;
+  min-height: 26px;
+}
+
+.pulse-desk-chip:hover {
+  background-color: rgba(255, 255, 255, 0.18);
+}
+
+.pulse-desk-chip:focus {
+  border: 2px solid #7fb0ff;
+}
+
+.pulse-desk-chip-active {
+  background-color: #4c8dff;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.pulse-desk-chip-active:hover {
+  background-color: #6ba4ff;
+}
+
+.pulse-desk-chip-beat.pulse-desk-chip-active {
+  background-color: #e89540;
+  color: #1a1a1a;
+}
+
+.pulse-desk-chip-beat.pulse-desk-chip-active:hover {
+  background-color: #ffb86c;
+}
+
+/* ---- Action buttons ----------------------------------------------------- */
+.pulse-desk-actions {
+  spacing: 8px;
+}
+
+.pulse-desk-btn {
+  font-size: 1em;
+  font-weight: bold;
+  padding: 10px 16px;
+  border-radius: 12px;
+  color: #ffffff;
+  background-color: rgba(76, 141, 255, 0.55);
+  border: 2px solid transparent;
+  min-height: 36px;
+}
+
+.pulse-desk-btn:hover {
+  background-color: rgba(76, 141, 255, 0.75);
+}
+
+.pulse-desk-btn:focus {
+  border: 2px solid #7fb0ff;
+}
+
+.pulse-desk-btn-primary {
+  background-color: #4c8dff;
+  color: #ffffff;
+}
+
+.pulse-desk-btn-primary:hover {
+  background-color: #6ba4ff;
+}
+
+.pulse-desk-btn-warning {
+  background-color: rgba(232, 149, 64, 0.85);
+  color: #1a1a1a;
+}
+
+.pulse-desk-btn-warning:hover {
+  background-color: #ffb86c;
+}
+
+.pulse-desk-btn-danger {
+  background-color: rgba(255, 123, 114, 0.35);
+  color: #ffd4d0;
+}
+
+.pulse-desk-btn-danger:hover {
+  background-color: rgba(255, 123, 114, 0.55);
+}
+
+.pulse-desk-btn-success {
+  background-color: #2f9e5d;
+  color: #ffffff;
+}
+
+.pulse-desk-btn-success:hover {
+  background-color: #3cbc72;
+}
+
+.pulse-desk-btn-ghost {
+  background-color: rgba(255, 255, 255, 0.10);
+  color: #e7e9ee;
+}
+
+.pulse-desk-btn-ghost:hover {
+  background-color: rgba(255, 255, 255, 0.18);
+}
+
+.pulse-desk-stepper {
+  spacing: 6px;
+}
+
+.pulse-desk-step-btn {
+  font-size: 1.2em;
+  font-weight: bold;
+  padding: 8px 14px;
+  border-radius: 12px;
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 2px solid transparent;
+  min-width: 44px;
+  min-height: 36px;
+}
+
+.pulse-desk-step-btn:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.pulse-desk-step-btn:focus {
+  border: 2px solid #7fb0ff;
+}
+
+/* ---- Beat dots ---------------------------------------------------------- */
+.pulse-desk-dots {
+  spacing: 8px;
+}
+
+.pulse-desk-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 7px;
+  background-color: rgba(255, 255, 255, 0.18);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+}
+
+.pulse-desk-dot-active {
+  background-color: #ffb86c;
+  border: 2px solid #ffd4a3;
+}
+
+.pulse-desk-dot-accent {
+  background-color: #ff7b72;
+  border: 2px solid #ffb4ae;
+}
+
+/* ---- Status ------------------------------------------------------------- */
+.pulse-desk-status-row {
+  spacing: 8px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pulse-desk-status-icon {
+  font-size: 1em;
+  color: #7fb0ff;
+}
+
+.pulse-desk-status-text {
+  font-size: 0.9em;
+  color: #e7e9ee;
+}
+
+.pulse-desk-status-error .pulse-desk-status-icon,
+.pulse-desk-status-error .pulse-desk-status-text {
+  color: #ff7b72;
+}
+
+.pulse-desk-status-ok .pulse-desk-status-icon,
+.pulse-desk-status-ok .pulse-desk-status-text {
+  color: #7dffa3;
+}

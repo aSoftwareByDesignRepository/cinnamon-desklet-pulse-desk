@@ -1,0 +1,8 @@
+{
+  "uuid": "pulse-desk@alex",
+  "name": "Pulse Desk",
+  "description": "Countdown timer, metronome, and multi-dice from a custom number set — all on your desktop. Timer and beat run together.",
+  "version": "1.1.0",
+  "author": "Alexander Mäule",
+  "max-instances": 1
+}
