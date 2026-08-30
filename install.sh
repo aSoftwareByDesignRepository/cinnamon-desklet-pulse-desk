@@ -7,7 +7,8 @@ set -euo pipefail
 DEST_DIR="${HOME}/.local/share/cinnamon/desklets"
 mkdir -p "${DEST_DIR}"
 
-for UUID in timer-desk@alex metronome-desk@alex dice-desk@alex; do
+# pulse-desk@alex holds pd_core.js; split desklets load it via ../pulse-desk@alex
+for UUID in pulse-desk@alex timer-desk@alex metronome-desk@alex dice-desk@alex tuner-desk@alex; do
   SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/${UUID}"
   DEST="${DEST_DIR}/${UUID}"
 
@@ -26,6 +27,7 @@ done
 
 echo
 echo "Next:"
-echo "  1. Right-click the desktop → 'Add Desklets' → add 'Pulse Timer', 'Pulse Metronome', and/or 'Pulse Dice'."
+echo "  1. Right-click the desktop → 'Add Desklets' → add 'Pulse Timer', 'Pulse Metronome', 'Pulse Dice', and/or 'Pulse Tuner'."
 echo "  2. If it does not appear, reload Cinnamon (Ctrl+Alt+Esc) or log out/in."
 echo "  3. Optional sounds: sudo apt install libcanberra-gtk-module canberra-gtk-play"
+echo "  4. Tuner tones need ffmpeg plus paplay, pw-play, or aplay."

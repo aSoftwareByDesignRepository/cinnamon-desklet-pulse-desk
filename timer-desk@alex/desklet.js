@@ -9,15 +9,19 @@ const Desklet = imports.ui.desklet;
 const St = imports.gi.St;
 const Gio = imports.gi.Gio;
 const GLib = imports.gi.GLib;
+const Clutter = imports.gi.Clutter;
+const Cinnamon = imports.gi.Cinnamon;
 const Mainloop = imports.mainloop;
 const Settings = imports.ui.settings;
 const PopupMenu = imports.ui.popupMenu;
 const Tooltips = imports.ui.tooltips;
 const Main = imports.ui.main;
+const CinnamonEntry = imports.ui.cinnamonEntry;
 
 const UUID = "timer-desk@alex";
 
 let PdCore = null;
+let PdSound = null;
 
 function _ensureCore(metadata) {
   if (PdCore) return PdCore;
@@ -25,6 +29,7 @@ function _ensureCore(metadata) {
   // Shared core lives in ../pulse-desk@alex/pd_core.js
   imports.searchPath.unshift(metadata.path + "/../pulse-desk@alex");
   PdCore = imports.pd_core;
+  PdSound = imports.pd_sound;
   return PdCore;
 }
 
@@ -41,6 +46,10 @@ class PulseTimerDesklet extends Desklet.Desklet {
     this._countdownSourceId = 0;
     this._statusSourceId = 0;
     this._countdownGen = 0;
+    this._grabbed = false;
+    this._stageCaptureId = 0;
+    this._lastFocusedEntry = null;
+    this._customDirty = false;
 
     this.panel_width = PdCore.LIMITS.panelDefaultWidth;
     this.default_duration_ms = PdCore.LIMITS.durationMsDefault;
@@ -150,7 +159,7 @@ class PulseTimerDesklet extends Desklet.Desklet {
 
     const header = new St.BoxLayout({ vertical: true, style_class: "pulse-desk-header" });
     header.add(new St.Label({ text: _("Pulse Timer"), style_class: "pulse-desk-title" }));
-    header.add(new St.Label({ text: _("Timer only · easy to restart"), style_class: "pulse-desk-subtitle" }));
+    header.add(new St.Label({ text: _("Timer only · set any time you like"), style_class: "pulse-desk-subtitle" }));
     this._root.add(header, { x_fill: true });
 
     this._root.add(this._buildTimerSection(), { x_fill: true });
@@ -191,6 +200,8 @@ class PulseTimerDesklet extends Desklet.Desklet {
     }
     section.add(presets, { x_fill: true });
 
+    section.add(this._buildCustomTimeRow(), { x_fill: true });
+
     const stepper = new St.BoxLayout({ vertical: false, style_class: "pulse-desk-stepper" });
     const minus = new St.Button({ label: "−", style_class: "pulse-desk-step-btn", can_focus: true });
     const plus = new St.Button({ label: "+", style_class: "pulse-desk-step-btn", can_focus: true });
@@ -219,6 +230,34 @@ class PulseTimerDesklet extends Desklet.Desklet {
     return section;
   }
 
+  _buildCustomTimeRow() {
+    const wrap = new St.BoxLayout({ vertical: true, style_class: "pulse-desk-custom-wrap" });
+
+    const row = new St.BoxLayout({ vertical: false, style_class: "pulse-desk-custom-row" });
+    this._customEntry = new St.Entry({
+      hint_text: _("7:30 or 90"),
+      style_class: "pulse-desk-custom-entry",
+      can_focus: true,
+    });
+    this._a11y(this._customEntry, _("Custom timer duration"));
+    new Tooltips.Tooltip(this._customEntry, _("Type minutes, 7:30, or 1h 20m"));
+    this._wireCustomEntry(this._customEntry);
+    row.add(this._customEntry, { expand: true, x_fill: true, y_align: St.Align.MIDDLE });
+
+    this._customSetBtn = this._mkBtn(_("Set"), "pulse-desk-btn-ghost pulse-desk-custom-set", () => this._applyCustomTime(), _("Set the timer to the time you typed"));
+    row.add(this._customSetBtn, { expand: false, y_align: St.Align.MIDDLE });
+    wrap.add(row, { x_fill: true });
+
+    wrap.add(
+      new St.Label({
+        text: _("Your time · minutes, 7:30, or 1h 20m"),
+        style_class: "pulse-desk-custom-hint",
+      }),
+      { x_fill: true }
+    );
+    return wrap;
+  }
+
   _buildStatusRow() {
     const row = new St.BoxLayout({ vertical: false, style_class: "pulse-desk-status-row" });
     this._statusIcon = new St.Label({ text: "●", style_class: "pulse-desk-status-icon" });
@@ -240,6 +279,9 @@ class PulseTimerDesklet extends Desklet.Desklet {
     const set = PdCore.setCountdownDuration(this._countdown, ms);
     if (set.ok) this._countdown = set.state;
     this._countdownGen = this._countdown.generation;
+    this._customDirty = false;
+    this._syncCustomEntry();
+    this._releaseGrab();
     this._refreshCountdownUi();
     this._refreshStatus();
   }
@@ -253,8 +295,38 @@ class PulseTimerDesklet extends Desklet.Desklet {
     const set = PdCore.setCountdownDuration(this._countdown, nextMs);
     if (set.ok) this._countdown = set.state;
     this._countdownGen = this._countdown.generation;
+    this._customDirty = false;
+    this._syncCustomEntry();
     this._refreshCountdownUi();
     this._refreshStatus();
+  }
+
+  _applyCustomTime() {
+    if (this._destroyed) return;
+    if (this._countdown.status === "running") {
+      this._setStatus(_("Pause the timer before changing the time."), true);
+      return;
+    }
+    const parsed = PdCore.parseDurationText(this._customEntry ? this._customEntry.get_text() : "");
+    if (!parsed.ok) {
+      this._setStatus(
+        parsed.reason === "empty"
+          ? _("Type a time first — try 7:30 or 90.")
+          : _("Could not read that time. Try 7:30, 90, or 1h 20m."),
+        true
+      );
+      this._focusCustomEntry();
+      return;
+    }
+    const set = PdCore.setCountdownDuration(this._countdown, parsed.ms);
+    if (set.ok) this._countdown = set.state;
+    this._countdownGen = this._countdown.generation;
+    this._customDirty = false;
+    this._syncCustomEntry();
+    this._releaseGrab();
+    this._refreshCountdownUi();
+    this._refreshStatus();
+    this._setStatus(_("Timer set to ") + PdCore.formatDuration(this._countdown.durationMs) + ".", false, true);
   }
 
   _toggleCountdown() {
@@ -361,34 +433,8 @@ class PulseTimerDesklet extends Desklet.Desklet {
 
   _playSound(kind) {
     if (!this._sessionSoundEnabled()) return;
-    let id = "bell";
-    if (kind === "click") id = "dialog-information";
-    else if (kind === "accent") id = "message-new-instant";
-    else if (kind === "complete") id = "complete";
-    else if (kind === "roll") id = "dialog-information";
-
-    const oggPath = "/usr/share/sounds/freedesktop/stereo/" + id + ".oga";
-    const wavPath = "/usr/share/sounds/freedesktop/stereo/" + id + ".wav";
-
-    const cmd =
-      "sh -lc " +
-      GLib.shell_quote(
-        "paplay " +
-          GLib.shell_quote(oggPath) +
-          " >/dev/null 2>&1 || " +
-          "pw-play " +
-          GLib.shell_quote(oggPath) +
-          " >/dev/null 2>&1 || " +
-          "aplay -q " +
-          GLib.shell_quote(wavPath) +
-          " >/dev/null 2>&1 || " +
-          "canberra-gtk-play -i " +
-          GLib.shell_quote(id) +
-          " >/dev/null 2>&1"
-      );
-
     try {
-      GLib.spawn_command_line_async(cmd);
+      PdSound.playEvent(kind);
     } catch (e) {
       /* visuals still work */
     }
@@ -415,6 +461,11 @@ class PulseTimerDesklet extends Desklet.Desklet {
     for (const chip of this._durationChips) {
       if (cd.durationMs === chip._presetMs) chip.add_style_class_name("pulse-desk-chip-active");
       else chip.remove_style_class_name("pulse-desk-chip-active");
+    }
+    this._syncCustomEntry();
+    if (this._customEntry) {
+      if (!PdCore.isPresetDuration(cd.durationMs)) this._customEntry.add_style_class_name("pulse-desk-custom-entry-active");
+      else this._customEntry.remove_style_class_name("pulse-desk-custom-entry-active");
     }
 
     if (cd.status === "running") {
@@ -470,6 +521,189 @@ class PulseTimerDesklet extends Desklet.Desklet {
     });
   }
 
+  _syncCustomEntry() {
+    if (!this._customEntry || this._customDirty) return;
+    try {
+      this._customEntry.set_text(PdCore.formatDuration(this._countdown.durationMs));
+    } catch (e) {
+      /* ignore */
+    }
+  }
+
+  // -- Keyboard grab (desklets sit on the desktop layer) -------------------
+
+  _wireCustomEntry(entry) {
+    const ct = entry.clutter_text;
+    ct.set_editable(true);
+    ct.set_selectable(true);
+    entry.set_can_focus(true);
+    try {
+      CinnamonEntry.addContextMenu(entry);
+    } catch (e) {
+      /* optional */
+    }
+
+    const onPress = (actor, event) => {
+      if (event) {
+        const button = event.get_button();
+        if (button === 3) return Clutter.EVENT_PROPAGATE;
+      }
+      this._customDirty = true;
+      this._lastFocusedEntry = entry;
+      this._ensureGrab();
+      if (global.stage.get_key_focus() !== ct) {
+        try {
+          ct.grab_key_focus();
+        } catch (e) {
+          /* ignore */
+        }
+      }
+      return Clutter.EVENT_PROPAGATE;
+    };
+
+    entry.connect("button-press-event", onPress);
+    ct.connect("button-press-event", onPress);
+    ct.connect("key-focus-in", () => {
+      this._lastFocusedEntry = entry;
+      this._customDirty = true;
+    });
+    ct.connect("text-changed", () => {
+      this._customDirty = true;
+    });
+    ct.connect("key-press-event", (actor, event) => {
+      const symbol = event.get_key_symbol();
+      if (symbol === Clutter.KEY_Return || symbol === Clutter.KEY_KP_Enter) {
+        this._applyCustomTime();
+        return Clutter.EVENT_STOP;
+      }
+      if (symbol === Clutter.KEY_Escape) {
+        this._customDirty = false;
+        this._syncCustomEntry();
+        this._releaseGrab();
+        return Clutter.EVENT_STOP;
+      }
+      const mods = Cinnamon.get_event_state(event);
+      const ctrl = (mods & Clutter.ModifierType.CONTROL_MASK) !== 0;
+      if (ctrl && (symbol === Clutter.KEY_a || symbol === Clutter.KEY_A)) {
+        const len = ct.get_text().length;
+        if (len > 0) {
+          ct.set_selection(0, len);
+          ct.set_cursor_position(len);
+        }
+        return Clutter.EVENT_STOP;
+      }
+      return Clutter.EVENT_PROPAGATE;
+    });
+  }
+
+  _focusCustomEntry() {
+    if (!this._customEntry || this._destroyed) return;
+    this._lastFocusedEntry = this._customEntry;
+    this._ensureGrab();
+    try {
+      const ct = this._customEntry.clutter_text;
+      ct.set_editable(true);
+      ct.set_selectable(true);
+      const text = this._customEntry.get_text() || "";
+      if (text) {
+        ct.set_selection(0, text.length);
+        ct.set_cursor_position(text.length);
+      }
+      ct.grab_key_focus();
+    } catch (e) {
+      /* ignore */
+    }
+  }
+
+  _ensureGrab() {
+    if (this._destroyed) return false;
+    if (this._grabbed) return true;
+    let ok = false;
+    try {
+      ok = Main.pushModal(this.actor);
+    } catch (e) {
+      global.logWarning("[Pulse Timer] pushModal failed: " + e);
+      ok = false;
+    }
+    if (ok) {
+      this._grabbed = true;
+      this._stageCaptureId = global.stage.connect("captured-event", (actor, event) =>
+        this._onStageCapture(event)
+      );
+      if (this._lastFocusedEntry) {
+        try {
+          this._lastFocusedEntry.clutter_text.grab_key_focus();
+        } catch (e) {
+          /* ignore */
+        }
+      }
+    } else {
+      try {
+        if (global.stage_input_mode !== Cinnamon.StageInputMode.FULLSCREEN) {
+          global.set_stage_input_mode(Cinnamon.StageInputMode.FOCUSED);
+        }
+      } catch (e) {
+        /* ignore */
+      }
+    }
+    return this._grabbed;
+  }
+
+  _releaseGrab() {
+    if (this._stageCaptureId) {
+      try {
+        global.stage.disconnect(this._stageCaptureId);
+      } catch (e) {
+        /* ignore */
+      }
+      this._stageCaptureId = 0;
+    }
+    if (this._grabbed) {
+      this._grabbed = false;
+      try {
+        Main.popModal(this.actor);
+      } catch (e) {
+        /* ignore */
+      }
+    } else {
+      try {
+        if (global.stage_input_mode === Cinnamon.StageInputMode.FOCUSED) {
+          global.set_stage_input_mode(Cinnamon.StageInputMode.NORMAL);
+        }
+      } catch (e) {
+        /* ignore */
+      }
+    }
+    try {
+      global.stage.set_key_focus(null);
+    } catch (e) {
+      /* ignore */
+    }
+  }
+
+  _onStageCapture(event) {
+    if (!this._grabbed || this._destroyed) return Clutter.EVENT_PROPAGATE;
+    if (this._menu && this._menu.isOpen) return Clutter.EVENT_PROPAGATE;
+    let type;
+    try {
+      type = event.type();
+    } catch (e) {
+      return Clutter.EVENT_PROPAGATE;
+    }
+    if (type !== Clutter.EventType.BUTTON_PRESS) return Clutter.EVENT_PROPAGATE;
+    const src = event.get_source();
+    if (
+      src &&
+      (typeof src.is_finalized !== "function" || !src.is_finalized()) &&
+      this._root &&
+      this._root.contains(src)
+    ) {
+      return Clutter.EVENT_PROPAGATE;
+    }
+    this._releaseGrab();
+    return Clutter.EVENT_STOP;
+  }
+
   // -- Context Menu --------------------------------------------------------
 
   _buildContextMenu() {
@@ -511,6 +745,7 @@ class PulseTimerDesklet extends Desklet.Desklet {
       this._statusSourceId = 0;
     }
     this._countdownGen += 1;
+    this._releaseGrab();
   }
 }
 

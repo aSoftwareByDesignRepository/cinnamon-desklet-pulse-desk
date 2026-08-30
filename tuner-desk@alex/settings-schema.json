@@ -1,0 +1,61 @@
+{
+  "head-tuner": {
+    "type": "header",
+    "description": "Tuner defaults"
+  },
+  "default_tuning": {
+    "type": "combobox",
+    "default": "standard",
+    "description": "Default tuning",
+    "tooltip": "Which guitar tuning to load when the desklet starts.",
+    "options": {
+      "Standard (EADGBE)": "standard",
+      "Drop D (DADGBE)": "drop-d",
+      "½ step down": "half-step-down",
+      "Open D": "open-d",
+      "Open G": "open-g",
+      "DADGAD": "dadgad"
+    }
+  },
+  "concert_pitch_hz": {
+    "type": "scale",
+    "default": 440,
+    "min": 415,
+    "max": 466,
+    "step": 1,
+    "description": "Concert pitch A4 (Hz)",
+    "tooltip": "Reference A4 frequency. 440 Hz is standard; 432 Hz is a common alternate."
+  },
+  "tone_duration_ms": {
+    "type": "scale",
+    "default": 2500,
+    "min": 500,
+    "max": 8000,
+    "step": 100,
+    "description": "Tone length (ms)",
+    "tooltip": "How long each reference tone plays."
+  },
+  "head-feedback": {
+    "type": "header",
+    "description": "Sound"
+  },
+  "sound_enabled": {
+    "type": "switch",
+    "default": true,
+    "description": "Play reference tones",
+    "tooltip": "Requires ffmpeg (tone generation) and paplay/pw-play/aplay (playback)."
+  },
+  "head-display": {
+    "type": "header",
+    "description": "Layout"
+  },
+  "panel_width": {
+    "type": "scale",
+    "default": 360,
+    "min": 280,
+    "max": 520,
+    "step": 10,
+    "description": "Desklet width (px)",
+    "tooltip": "Overall width. Layout stays readable on narrow and wide settings."
+  }
+}

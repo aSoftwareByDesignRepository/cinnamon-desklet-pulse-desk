@@ -1,0 +1,8 @@
+{
+  "uuid": "tuner-desk@alex",
+  "name": "Pulse Tuner",
+  "description": "Guitar reference tones for common tunings (Standard, Drop D, Open G, and more).",
+  "version": "1.0.0",
+  "author": "Alexander Mäule",
+  "max-instances": 1
+}

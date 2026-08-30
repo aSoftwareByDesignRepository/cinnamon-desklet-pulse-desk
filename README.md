@@ -1,20 +1,21 @@
-# Pulse Desk — three Cinnamon desklets
+# Pulse Desk — Cinnamon desklets
 
-A small, clear desktop widget suite for **Linux Mint / Cinnamon** with three tools
+A small, clear desktop widget suite for **Linux Mint / Cinnamon** with tools
 that work **independently**:
 
 1. **Pulse Timer** — countdown with presets (1 / 5 / 10 / 25 min), ±1 min, and a **Restart** option
 2. **Pulse Metronome** — metronome with BPM presets (up to 200 BPM), optional **uniform tones**, and visual beat flash
 3. **Pulse Dice** — roll **1–8 dice at once** from a set you choose (e.g. `1-6` or `2, 4, 8, 10-12`); multi-rolls show faces and a sum
+4. **Pulse Tuner** — guitar **reference tones** for Standard, Drop D, ½ step down, Open D/G, and DADGAD (A4 adjustable)
 
 ![type: Cinnamon desklet](https://img.shields.io/badge/Cinnamon-desklet-blue)
 
 ## Why this layout
 
-Three independent desklets, each with a very small, obvious UI:
+Independent desklets, each with a very small, obvious UI:
 Large numbers, big buttons, no typing required for everyday use.
 
-Each desklet has its own settings, so you can tune timer, beat, and dice separately.
+Each desklet has its own settings, so you can tune timer, beat, dice, and guitar pitch separately.
 
 ## Accessibility & design
 
@@ -30,13 +31,19 @@ Each desklet has its own settings, so you can tune timer, beat, and dice separat
 ```
 
 Then right-click the desktop → **Add Desklets** and add:
-`Pulse Timer`, `Pulse Metronome`, and/or `Pulse Dice`.
+`Pulse Timer`, `Pulse Metronome`, `Pulse Dice`, and/or `Pulse Tuner`.
 Reload Cinnamon with `Ctrl+Alt+Esc` if it does not appear.
 
-Optional click/chime sounds:
+Optional click/chime sounds (timer / metronome / dice):
 
 ```bash
 sudo apt install libcanberra-gtk-module
+```
+
+Tuner reference tones need **ffmpeg** plus a player (`paplay`, `pw-play`, or `aplay`):
+
+```bash
+sudo apt install ffmpeg
 ```
 
 (Visual feedback always works even without sound.)
@@ -52,6 +59,9 @@ sudo apt install libcanberra-gtk-module
 | Pulse Metronome: Uniform tones | No accent sound (still visual accent) |
 | Pulse Dice: Number set | Faces on each die (`1-6`, `2,4,8`, …) |
 | Pulse Dice: Dice count | How many dice to roll at once (1–8) |
+| Pulse Tuner: Default tuning | Standard, Drop D, Open G, … |
+| Pulse Tuner: Concert pitch A4 | Usually 440 Hz (415–466) |
+| Pulse Tuner: Tone length | How long each reference tone plays |
 | Sound enabled (each desklet) | Optional audio |
 | Desklet width | Layout width |
 
@@ -69,7 +79,8 @@ pd_core.js (shared)
 Desklets:
 ├── timer-desk@alex/
 ├── metronome-desk@alex/
-└── dice-desk@alex/
+├── dice-desk@alex/
+└── tuner-desk@alex/
 ```
 
 ### Reliability notes
@@ -82,6 +93,7 @@ Desklets:
 | Teardown races | Cancel sources, bump generation, `_destroyed` guard |
 | Hostile dice input | Sanitize, size-cap, fail closed on empty set |
 | Bad RNG | Reject values outside `[0, 1)` |
+| Tuner pitch | Equal temperament from MIDI + clamped A4 |
 
 ## Tests
 
@@ -98,6 +110,7 @@ npm run test:all         # coverage then mutation
 rm ~/.local/share/cinnamon/desklets/timer-desk@alex
 rm ~/.local/share/cinnamon/desklets/metronome-desk@alex
 rm ~/.local/share/cinnamon/desklets/dice-desk@alex
+rm ~/.local/share/cinnamon/desklets/tuner-desk@alex
 ```
 
 ## License

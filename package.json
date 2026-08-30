@@ -2,7 +2,7 @@
   "name": "pulse-desk",
   "private": true,
   "version": "1.0.0",
-  "description": "Test harness for Pulse Desk domain core (countdown, metronome, dice)",
+  "description": "Test harness for Pulse Desk domain core (countdown, metronome, dice, guitar tuner)",
   "scripts": {
     "test": "node --test test/unit/*.test.js test/integration/*.test.js test/e2e/*.test.js",
     "test:unit": "node --test test/unit/*.test.js",

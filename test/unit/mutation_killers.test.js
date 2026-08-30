@@ -79,6 +79,15 @@ describe("mutation killers: clamp boundaries", () => {
     assert.equal(Core.durationFromParts(1, -5), 60000);
   });
 
+  it("parseDurationText reasons and leftover-unit minutes", () => {
+    assert.equal(Core.parseDurationText(null).reason, "empty");
+    assert.equal(Core.parseDurationText("abc").reason, "invalid");
+    assert.equal(Core.parseDurationText("1h30m").ms, 90 * 60 * 1000);
+    assert.equal(Core.parseDurationText("30 sec").ms, 30000);
+    assert.equal(Core.parseDurationText("2 hours").ms, 2 * 60 * 60 * 1000);
+    assert.equal(typeof Core.parseDurationText, "function");
+  });
+
   it("adjust helpers ignore non-finite deltas", () => {
     assert.equal(Core.adjustDurationMs(60000, NaN), 60000);
     assert.equal(Core.adjustBpm(100, undefined), 100);

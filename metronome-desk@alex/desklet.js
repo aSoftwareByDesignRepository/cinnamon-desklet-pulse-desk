@@ -17,12 +17,14 @@ const Main = imports.ui.main;
 const UUID = "metronome-desk@alex";
 
 let PdCore = null;
+let PdSound = null;
 
 function _ensureCore(metadata) {
   if (PdCore) return PdCore;
   if (!metadata || !metadata.path) throw new Error("Pulse Metronome: missing metadata.path");
   imports.searchPath.unshift(metadata.path + "/../pulse-desk@alex");
   PdCore = imports.pd_core;
+  PdSound = imports.pd_sound;
   return PdCore;
 }
 
@@ -375,32 +377,8 @@ class PulseMetronomeDesklet extends Desklet.Desklet {
 
   _playSound(kind) {
     if (this.sound_enabled === false) return;
-    let id = "bell";
-    if (kind === "click") id = "dialog-information";
-    else if (kind === "accent") id = "message-new-instant";
-    else if (kind === "complete") id = "complete";
-
-    const oggPath = "/usr/share/sounds/freedesktop/stereo/" + id + ".oga";
-    const wavPath = "/usr/share/sounds/freedesktop/stereo/" + id + ".wav";
-    const cmd =
-      "sh -lc " +
-      GLib.shell_quote(
-        "paplay " +
-          GLib.shell_quote(oggPath) +
-          " >/dev/null 2>&1 || " +
-          "pw-play " +
-          GLib.shell_quote(oggPath) +
-          " >/dev/null 2>&1 || " +
-          "aplay -q " +
-          GLib.shell_quote(wavPath) +
-          " >/dev/null 2>&1 || " +
-          "canberra-gtk-play -i " +
-          GLib.shell_quote(id) +
-          " >/dev/null 2>&1"
-      );
-
     try {
-      GLib.spawn_command_line_async(cmd);
+      PdSound.playEvent(kind);
     } catch (e) {
       /* optional */
     }

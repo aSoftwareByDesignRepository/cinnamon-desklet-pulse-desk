@@ -174,6 +174,48 @@
   border: 2px solid #7fb0ff;
 }
 
+.pulse-desk-custom-wrap {
+  spacing: 6px;
+  padding-top: 2px;
+}
+
+.pulse-desk-custom-row {
+  spacing: 8px;
+}
+
+.pulse-desk-custom-entry {
+  font-size: 1.15em;
+  font-weight: bold;
+  padding: 10px 14px;
+  border-radius: 12px;
+  color: #ffffff;
+  caret-color: #7fb0ff;
+  background-color: rgba(127, 176, 255, 0.1);
+  border: 2px solid rgba(127, 176, 255, 0.28);
+  min-height: 36px;
+}
+
+.pulse-desk-custom-entry:focus {
+  border: 2px solid #7fb0ff;
+  background-color: rgba(127, 176, 255, 0.2);
+}
+
+.pulse-desk-custom-entry-active {
+  border: 2px solid #4c8dff;
+  background-color: rgba(76, 141, 255, 0.22);
+}
+
+.pulse-desk-custom-set {
+  min-width: 72px;
+  padding: 10px 18px;
+}
+
+.pulse-desk-custom-hint {
+  font-size: 0.75em;
+  color: #9aa3b2;
+  text-align: center;
+}
+
 .pulse-desk-status-row {
   spacing: 8px;
   padding-top: 4px;

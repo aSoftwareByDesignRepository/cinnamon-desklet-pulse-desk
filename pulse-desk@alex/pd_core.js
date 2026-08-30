@@ -11,6 +11,7 @@
  *  - Countdown and metronome are independent state machines; either may run alone
  *    or both together.
  *  - Dice rolls use an injected randomFn in [0, 1) so tests are deterministic.
+ *  - Guitar tuner uses equal-temperament Hz from MIDI + clamped concert pitch (A4).
  *
  * Copyright (C) 2026 Alexander Mäule <alex@software-by-design.de>
  * SPDX-License-Identifier: AGPL-3.0-or-later
@@ -40,6 +41,12 @@ var LIMITS = {
   tickMsMin: 50,
   tickMsMax: 250,
   tickMsDefault: 100,
+  concertPitchMin: 415,
+  concertPitchMax: 466,
+  concertPitchDefault: 440,
+  toneDurationMsMin: 500,
+  toneDurationMsMax: 8000,
+  toneDurationMsDefault: 2500,
 };
 
 var PANEL = {
@@ -62,6 +69,93 @@ var PRESET_DURATIONS_MS = [
 
 // Visible UX presets. We keep these <= 200 BPM as requested.
 var PRESET_BPMS = [60, 80, 100, 120, 140, 160, 180, 200];
+
+/**
+ * Guitar tunings as MIDI note numbers (A4 = MIDI 69).
+ * String order is low→high (6th → 1st), matching how players usually tune.
+ */
+var GUITAR_TUNINGS = [
+  {
+    id: "standard",
+    label: "Standard",
+    shortLabel: "EADGBE",
+    strings: [
+      { stringNumber: 6, name: "E2", midi: 40 },
+      { stringNumber: 5, name: "A2", midi: 45 },
+      { stringNumber: 4, name: "D3", midi: 50 },
+      { stringNumber: 3, name: "G3", midi: 55 },
+      { stringNumber: 2, name: "B3", midi: 59 },
+      { stringNumber: 1, name: "E4", midi: 64 },
+    ],
+  },
+  {
+    id: "drop-d",
+    label: "Drop D",
+    shortLabel: "DADGBE",
+    strings: [
+      { stringNumber: 6, name: "D2", midi: 38 },
+      { stringNumber: 5, name: "A2", midi: 45 },
+      { stringNumber: 4, name: "D3", midi: 50 },
+      { stringNumber: 3, name: "G3", midi: 55 },
+      { stringNumber: 2, name: "B3", midi: 59 },
+      { stringNumber: 1, name: "E4", midi: 64 },
+    ],
+  },
+  {
+    id: "half-step-down",
+    label: "½ step down",
+    shortLabel: "EbAbDbGbBbEb",
+    strings: [
+      { stringNumber: 6, name: "Eb2", midi: 39 },
+      { stringNumber: 5, name: "Ab2", midi: 44 },
+      { stringNumber: 4, name: "Db3", midi: 49 },
+      { stringNumber: 3, name: "Gb3", midi: 54 },
+      { stringNumber: 2, name: "Bb3", midi: 58 },
+      { stringNumber: 1, name: "Eb4", midi: 63 },
+    ],
+  },
+  {
+    id: "open-d",
+    label: "Open D",
+    shortLabel: "DADF#AD",
+    strings: [
+      { stringNumber: 6, name: "D2", midi: 38 },
+      { stringNumber: 5, name: "A2", midi: 45 },
+      { stringNumber: 4, name: "D3", midi: 50 },
+      { stringNumber: 3, name: "F#3", midi: 54 },
+      { stringNumber: 2, name: "A3", midi: 57 },
+      { stringNumber: 1, name: "D4", midi: 62 },
+    ],
+  },
+  {
+    id: "open-g",
+    label: "Open G",
+    shortLabel: "DGDGBD",
+    strings: [
+      { stringNumber: 6, name: "D2", midi: 38 },
+      { stringNumber: 5, name: "G2", midi: 43 },
+      { stringNumber: 4, name: "D3", midi: 50 },
+      { stringNumber: 3, name: "G3", midi: 55 },
+      { stringNumber: 2, name: "B3", midi: 59 },
+      { stringNumber: 1, name: "D4", midi: 62 },
+    ],
+  },
+  {
+    id: "dadgad",
+    label: "DADGAD",
+    shortLabel: "DADGAD",
+    strings: [
+      { stringNumber: 6, name: "D2", midi: 38 },
+      { stringNumber: 5, name: "A2", midi: 45 },
+      { stringNumber: 4, name: "D3", midi: 50 },
+      { stringNumber: 3, name: "G3", midi: 55 },
+      { stringNumber: 2, name: "A3", midi: 57 },
+      { stringNumber: 1, name: "D4", midi: 62 },
+    ],
+  },
+];
+
+var DEFAULT_TUNING_ID = "standard";
 
 function asStr(v) {
   if (typeof v === "string") return v;
@@ -137,6 +231,159 @@ function clampDiceCount(v) {
   return clampInt(v, LIMITS.diceCountMin, LIMITS.diceCountMax, LIMITS.diceCountDefault);
 }
 
+function clampConcertPitch(v) {
+  return clampInt(v, LIMITS.concertPitchMin, LIMITS.concertPitchMax, LIMITS.concertPitchDefault);
+}
+
+function clampToneDurationMs(v) {
+  return clampMs(v, LIMITS.toneDurationMsMin, LIMITS.toneDurationMsMax, LIMITS.toneDurationMsDefault);
+}
+
+/**
+ * Equal-temperament frequency for a MIDI note at the given A4 concert pitch.
+ * MIDI 69 = A4.
+ */
+function frequencyForMidi(midi, concertPitchHz) {
+  var m = clampInt(midi, 0, 127, 69);
+  var a4 = clampConcertPitch(concertPitchHz);
+  return a4 * Math.pow(2, (m - 69) / 12);
+}
+
+function formatHz(hz) {
+  if (!isFiniteNumber(hz) || hz <= 0) return "—";
+  if (hz >= 100) return hz.toFixed(1) + " Hz";
+  return hz.toFixed(2) + " Hz";
+}
+
+function listGuitarTunings() {
+  var out = [];
+  for (var i = 0; i < GUITAR_TUNINGS.length; i++) {
+    out.push(GUITAR_TUNINGS[i]);
+  }
+  return out;
+}
+
+function resolveGuitarTuning(id) {
+  var key = asStr(id).trim().toLowerCase();
+  if (!key) key = DEFAULT_TUNING_ID;
+  for (var i = 0; i < GUITAR_TUNINGS.length; i++) {
+    if (GUITAR_TUNINGS[i].id === key) return GUITAR_TUNINGS[i];
+  }
+  return GUITAR_TUNINGS[0];
+}
+
+/**
+ * Build playable string descriptors (note + Hz) for a tuning.
+ * @returns {{ tuningId: string, label: string, shortLabel: string, concertPitchHz: number, strings: object[] }}
+ */
+function guitarStringsForTuning(tuningId, concertPitchHz) {
+  var tuning = resolveGuitarTuning(tuningId);
+  var a4 = clampConcertPitch(concertPitchHz);
+  var strings = [];
+  for (var i = 0; i < tuning.strings.length; i++) {
+    var s = tuning.strings[i];
+    var hz = frequencyForMidi(s.midi, a4);
+    strings.push({
+      stringNumber: s.stringNumber,
+      name: s.name,
+      midi: s.midi,
+      hz: hz,
+      displayHz: formatHz(hz),
+      chipLabel: String(s.stringNumber) + s.name.replace(/\d+$/, ""),
+    });
+  }
+  return {
+    tuningId: tuning.id,
+    label: tuning.label,
+    shortLabel: tuning.shortLabel,
+    concertPitchHz: a4,
+    strings: strings,
+  };
+}
+
+function createTuner(opts) {
+  opts = isPlainObject(opts) ? opts : {};
+  return {
+    tuningId: resolveGuitarTuning(opts.tuningId).id,
+    concertPitchHz: clampConcertPitch(opts.concertPitchHz),
+    selectedStringNumber: clampInt(opts.selectedStringNumber, 1, 6, 6),
+    toneDurationMs: clampToneDurationMs(opts.toneDurationMs),
+    playing: false,
+  };
+}
+
+function cloneTuner(state) {
+  return {
+    tuningId: state.tuningId,
+    concertPitchHz: state.concertPitchHz,
+    selectedStringNumber: state.selectedStringNumber,
+    toneDurationMs: state.toneDurationMs,
+    playing: !!state.playing,
+  };
+}
+
+function setTunerTuning(tuner, tuningId) {
+  if (!isPlainObject(tuner)) throw new Error("setTunerTuning requires tuner object");
+  var next = cloneTuner(tuner);
+  next.tuningId = resolveGuitarTuning(tuningId).id;
+  return next;
+}
+
+function setTunerConcertPitch(tuner, concertPitchHz) {
+  if (!isPlainObject(tuner)) throw new Error("setTunerConcertPitch requires tuner object");
+  var next = cloneTuner(tuner);
+  next.concertPitchHz = clampConcertPitch(concertPitchHz);
+  return next;
+}
+
+function setTunerSelectedString(tuner, stringNumber) {
+  if (!isPlainObject(tuner)) throw new Error("setTunerSelectedString requires tuner object");
+  var next = cloneTuner(tuner);
+  next.selectedStringNumber = clampInt(stringNumber, 1, 6, 6);
+  return next;
+}
+
+function setTunerPlaying(tuner, playing) {
+  if (!isPlainObject(tuner)) throw new Error("setTunerPlaying requires tuner object");
+  var next = cloneTuner(tuner);
+  next.playing = !!playing;
+  return next;
+}
+
+/**
+ * Resolve the currently selected string descriptor, or null if missing.
+ */
+function selectedGuitarString(tuner) {
+  if (!isPlainObject(tuner)) return null;
+  var pack = guitarStringsForTuning(tuner.tuningId, tuner.concertPitchHz);
+  var want = clampInt(tuner.selectedStringNumber, 1, 6, 6);
+  for (var i = 0; i < pack.strings.length; i++) {
+    if (pack.strings[i].stringNumber === want) return pack.strings[i];
+  }
+  // Catalog tunings always include strings 1–6; fallback is defensive.
+  return pack.strings[0] || null;
+}
+
+function tunerStatusLine(tuner) {
+  if (!isPlainObject(tuner)) return "Ready.";
+  var pack = guitarStringsForTuning(tuner.tuningId, tuner.concertPitchHz);
+  var sel = selectedGuitarString(tuner);
+  var play = tuner.playing ? "Playing" : "Ready";
+  if (!sel) return play + " · " + pack.label + " · A4=" + pack.concertPitchHz;
+  return (
+    play +
+    " · " +
+    pack.label +
+    " · string " +
+    sel.stringNumber +
+    " " +
+    sel.name +
+    " (" +
+    sel.displayHz +
+    ")"
+  );
+}
+
 /**
  * Milliseconds per beat at the given BPM.
  * Fail-closed: never returns 0 or Infinity.
@@ -185,6 +432,99 @@ function partsFromDurationMs(ms) {
     minutes: Math.floor(totalSec / 60),
     seconds: totalSec % 60,
   };
+}
+
+/**
+ * Parse a user-typed timer duration.
+ * Bare numbers are minutes (90 → 90 min). Clock form is MM:SS or H:MM:SS.
+ * Units: 90s, 7m, 1h, 1h30, 1h 20m, 1.5h.
+ *
+ * @returns {{ ok: true, ms: number } | { ok: false, reason: "empty"|"invalid" }}
+ */
+function parseDurationText(raw) {
+  var text = asStr(raw).trim().toLowerCase();
+  if (!text) return { ok: false, reason: "empty" };
+  if (text.length > 32) return { ok: false, reason: "invalid" };
+
+  var colon = _parseColonDuration(text);
+  if (colon) return colon;
+
+  var compact = text.replace(/,/g, " ").replace(/\s+/g, " ").trim();
+  if (/^\d+(\.\d+)?$/.test(compact)) {
+    var n = Number(compact);
+    if (!Number.isFinite(n) || n < 0) return { ok: false, reason: "invalid" };
+    var msBare =
+      compact.indexOf(".") !== -1 ? Math.round(n * 60 * 1000) : Math.floor(n) * 60 * 1000;
+    if (msBare < LIMITS.durationMsMin) msBare = LIMITS.durationMsMin;
+    return { ok: true, ms: clampDurationMs(msBare) };
+  }
+
+  var units = compact
+    .replace(/hours?|hrs?/g, "h")
+    .replace(/minutes?|mins?/g, "m")
+    .replace(/seconds?|secs?/g, "s")
+    .replace(/\s+/g, "");
+  var fromUnits = _parseUnitDuration(units);
+  if (!fromUnits) return { ok: false, reason: "invalid" };
+  var msUnits = Math.round(fromUnits);
+  if (msUnits < LIMITS.durationMsMin) msUnits = LIMITS.durationMsMin;
+  return { ok: true, ms: clampDurationMs(msUnits) };
+}
+
+function _parseColonDuration(text) {
+  if (text.indexOf(":") === -1) return null;
+  var parts = text.split(":");
+  if (parts.length !== 2 && parts.length !== 3) return { ok: false, reason: "invalid" };
+  var nums = [];
+  for (var i = 0; i < parts.length; i++) {
+    if (!/^\d{1,4}$/.test(parts[i])) return { ok: false, reason: "invalid" };
+    nums.push(parseInt(parts[i], 10));
+  }
+  var hours = 0;
+  var minutes = 0;
+  var seconds = 0;
+  if (nums.length === 2) {
+    minutes = nums[0];
+    seconds = nums[1];
+  } else {
+    hours = nums[0];
+    minutes = nums[1];
+    seconds = nums[2];
+  }
+  return { ok: true, ms: durationFromParts(hours * 60 + minutes, seconds) };
+}
+
+function _parseUnitDuration(src) {
+  if (!src) return null;
+  var i = 0;
+  var total = 0;
+  var lastUnit = null;
+  var saw = false;
+  while (i < src.length) {
+    var rest = src.slice(i);
+    var numMatch = rest.match(/^(\d+(?:\.\d+)?)/);
+    if (!numMatch) return null;
+    var val = Number(numMatch[1]);
+    if (!Number.isFinite(val) || val < 0) return null;
+    i += numMatch[1].length;
+    var unit = null;
+    if (src[i] === "h" || src[i] === "m" || src[i] === "s") {
+      unit = src[i];
+      i += 1;
+    } else if (i === src.length && lastUnit) {
+      if (lastUnit === "h") unit = "m";
+      else if (lastUnit === "m") unit = "s";
+      else return null;
+    } else {
+      return null;
+    }
+    if (unit === "h") total += val * 3600 * 1000;
+    else if (unit === "m") total += val * 60 * 1000;
+    else total += val * 1000;
+    lastUnit = unit;
+    saw = true;
+  }
+  return saw ? total : null;
 }
 
 function adjustDurationMs(currentMs, deltaMs) {
@@ -962,6 +1302,9 @@ function sanitizeSettings(raw) {
     dice_count: clampDiceCount(o.dice_count != null ? o.dice_count : LIMITS.diceCountDefault),
     sound_enabled: o.sound_enabled !== false,
     flash_beat: o.flash_beat !== false,
+    default_tuning: resolveGuitarTuning(o.default_tuning).id,
+    concert_pitch_hz: clampConcertPitch(o.concert_pitch_hz),
+    tone_duration_ms: clampToneDurationMs(o.tone_duration_ms),
   };
 }
 
@@ -990,6 +1333,8 @@ var PdCore = {
   PRESET_DURATIONS_MS: PRESET_DURATIONS_MS,
   PRESET_BPMS: PRESET_BPMS,
   PRESET_DICE_COUNTS: PRESET_DICE_COUNTS,
+  GUITAR_TUNINGS: GUITAR_TUNINGS,
+  DEFAULT_TUNING_ID: DEFAULT_TUNING_ID,
   asStr: asStr,
   clampStr: clampStr,
   isPlainObject: isPlainObject,
@@ -1000,12 +1345,27 @@ var PdCore = {
   clampDurationMs: clampDurationMs,
   clampTickMs: clampTickMs,
   clampDiceCount: clampDiceCount,
+  clampConcertPitch: clampConcertPitch,
+  clampToneDurationMs: clampToneDurationMs,
   msPerBeat: msPerBeat,
   formatDuration: formatDuration,
   durationFromParts: durationFromParts,
   partsFromDurationMs: partsFromDurationMs,
+  parseDurationText: parseDurationText,
   adjustDurationMs: adjustDurationMs,
   adjustBpm: adjustBpm,
+  frequencyForMidi: frequencyForMidi,
+  formatHz: formatHz,
+  listGuitarTunings: listGuitarTunings,
+  resolveGuitarTuning: resolveGuitarTuning,
+  guitarStringsForTuning: guitarStringsForTuning,
+  createTuner: createTuner,
+  setTunerTuning: setTunerTuning,
+  setTunerConcertPitch: setTunerConcertPitch,
+  setTunerSelectedString: setTunerSelectedString,
+  setTunerPlaying: setTunerPlaying,
+  selectedGuitarString: selectedGuitarString,
+  tunerStatusLine: tunerStatusLine,
   createCountdown: createCountdown,
   setCountdownDuration: setCountdownDuration,
   startCountdown: startCountdown,

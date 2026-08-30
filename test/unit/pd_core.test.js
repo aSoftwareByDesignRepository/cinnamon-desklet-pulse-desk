@@ -52,6 +52,31 @@ describe("clamps & formatters", () => {
     assert.equal(parts.seconds, 5);
   });
 
+  it("parseDurationText accepts clock, minutes, and unit forms", () => {
+    assert.deepEqual(Core.parseDurationText(""), { ok: false, reason: "empty" });
+    assert.deepEqual(Core.parseDurationText("   "), { ok: false, reason: "empty" });
+    assert.deepEqual(Core.parseDurationText("nope"), { ok: false, reason: "invalid" });
+    assert.deepEqual(Core.parseDurationText("7:"), { ok: false, reason: "invalid" });
+    assert.deepEqual(Core.parseDurationText(":30"), { ok: false, reason: "invalid" });
+    assert.deepEqual(Core.parseDurationText("1:2:3:4"), { ok: false, reason: "invalid" });
+    assert.deepEqual(Core.parseDurationText("a".repeat(33)), { ok: false, reason: "invalid" });
+
+    assert.equal(Core.parseDurationText("7:30").ok, true);
+    assert.equal(Core.parseDurationText("7:30").ms, 7 * 60 * 1000 + 30 * 1000);
+    assert.equal(Core.parseDurationText("07:05").ms, 7 * 60 * 1000 + 5 * 1000);
+    assert.equal(Core.parseDurationText("1:05:00").ms, 65 * 60 * 1000);
+    assert.equal(Core.parseDurationText("90").ms, 90 * 60 * 1000);
+    assert.equal(Core.parseDurationText("1.5").ms, 90 * 1000);
+    assert.equal(Core.parseDurationText("90s").ms, 90 * 1000);
+    assert.equal(Core.parseDurationText("45 min").ms, 45 * 60 * 1000);
+    assert.equal(Core.parseDurationText("1h").ms, 60 * 60 * 1000);
+    assert.equal(Core.parseDurationText("1h30").ms, 90 * 60 * 1000);
+    assert.equal(Core.parseDurationText("1h 20m").ms, 80 * 60 * 1000);
+    assert.equal(Core.parseDurationText("7m30").ms, 7 * 60 * 1000 + 30 * 1000);
+    assert.equal(Core.parseDurationText("0").ms, Core.LIMITS.durationMsMin);
+    assert.equal(Core.parseDurationText("9999").ms, Core.LIMITS.durationMsMax);
+  });
+
   it("adjustDurationMs and adjustBpm clamp after delta", () => {
     assert.equal(Core.adjustDurationMs(60 * 1000, -60 * 1000), Core.LIMITS.durationMsMin);
     assert.equal(Core.adjustBpm(30, -5), 30);
@@ -547,5 +572,133 @@ describe("dispatch", () => {
   it("roll without randomFn fails closed via rollDice", () => {
     const session = Core.createSession({});
     assert.throws(() => Core.dispatch(session, { type: "roll" }, 0), /randomFn/);
+  });
+});
+
+describe("guitar tuner", () => {
+  it("clamps concert pitch and tone duration", () => {
+    assert.equal(Core.clampConcertPitch(440), 440);
+    assert.equal(Core.clampConcertPitch(400), Core.LIMITS.concertPitchMin);
+    assert.equal(Core.clampConcertPitch(500), Core.LIMITS.concertPitchMax);
+    assert.equal(Core.clampConcertPitch(null), Core.LIMITS.concertPitchDefault);
+    assert.equal(Core.clampToneDurationMs(100), Core.LIMITS.toneDurationMsMin);
+    assert.equal(Core.clampToneDurationMs(99999), Core.LIMITS.toneDurationMsMax);
+    assert.equal(Core.clampToneDurationMs(""), Core.LIMITS.toneDurationMsDefault);
+  });
+
+  it("frequencyForMidi matches equal temperament at A4=440", () => {
+    assert.ok(Math.abs(Core.frequencyForMidi(69, 440) - 440) < 1e-9);
+    assert.ok(Math.abs(Core.frequencyForMidi(45, 440) - 110) < 1e-9);
+    const e2 = Core.frequencyForMidi(40, 440);
+    assert.ok(e2 > 82.4 && e2 < 82.42);
+    const e2_432 = Core.frequencyForMidi(40, 432);
+    assert.ok(e2_432 < e2);
+  });
+
+  it("formatHz handles bad input and decimals", () => {
+    assert.equal(Core.formatHz(NaN), "—");
+    assert.equal(Core.formatHz(-1), "—");
+    assert.equal(Core.formatHz(82.406889), "82.41 Hz");
+    assert.equal(Core.formatHz(110), "110.0 Hz");
+  });
+
+  it("resolves tunings and lists catalog", () => {
+    assert.equal(Core.resolveGuitarTuning("standard").id, "standard");
+    assert.equal(Core.resolveGuitarTuning("DROP-D").id, "drop-d");
+    assert.equal(Core.resolveGuitarTuning("nope").id, "standard");
+    assert.equal(Core.resolveGuitarTuning("").id, "standard");
+    const list = Core.listGuitarTunings();
+    assert.equal(list.length, Core.GUITAR_TUNINGS.length);
+    assert.equal(list[0].id, "standard");
+  });
+
+  it("builds string packs with Hz for standard and drop-d", () => {
+    const std = Core.guitarStringsForTuning("standard", 440);
+    assert.equal(std.tuningId, "standard");
+    assert.equal(std.strings.length, 6);
+    assert.equal(std.strings[0].stringNumber, 6);
+    assert.equal(std.strings[0].name, "E2");
+    assert.equal(std.strings[5].name, "E4");
+    assert.match(std.strings[0].chipLabel, /^6E/);
+
+    const drop = Core.guitarStringsForTuning("drop-d", 440);
+    assert.equal(drop.strings[0].name, "D2");
+    assert.ok(drop.strings[0].hz < std.strings[0].hz);
+  });
+
+  it("tuner state setters and selected string", () => {
+    let t = Core.createTuner({});
+    assert.equal(t.tuningId, "standard");
+    assert.equal(t.selectedStringNumber, 6);
+    assert.equal(t.playing, false);
+
+    t = Core.createTuner(null);
+    assert.equal(t.tuningId, "standard");
+    assert.equal(t.concertPitchHz, Core.LIMITS.concertPitchDefault);
+    assert.equal(t.toneDurationMs, Core.LIMITS.toneDurationMsDefault);
+
+    t = Core.setTunerTuning(t, "dadgad");
+    assert.equal(t.tuningId, "dadgad");
+    t = Core.setTunerConcertPitch(t, 432);
+    assert.equal(t.concertPitchHz, 432);
+    t = Core.setTunerSelectedString(t, 1);
+    assert.equal(t.selectedStringNumber, 1);
+    t = Core.setTunerPlaying(t, true);
+    assert.equal(t.playing, true);
+    t = Core.setTunerPlaying(t, 0);
+    assert.equal(t.playing, false);
+
+    const sel = Core.selectedGuitarString(Core.setTunerSelectedString(t, 1));
+    assert.equal(sel.name, "D4");
+    assert.match(Core.tunerStatusLine(Core.setTunerPlaying(Core.setTunerSelectedString(t, 1), true)), /Playing/);
+    assert.match(Core.tunerStatusLine(Core.setTunerSelectedString(t, 1)), /Ready/);
+    assert.match(Core.tunerStatusLine(Core.setTunerSelectedString(t, 1)), /DADGAD/);
+    assert.equal(Core.tunerStatusLine(null), "Ready.");
+    assert.equal(Core.selectedGuitarString(null), null);
+
+    assert.throws(() => Core.setTunerTuning(null, "standard"), /tuner/);
+    assert.throws(() => Core.setTunerConcertPitch(null, 440), /tuner/);
+    assert.throws(() => Core.setTunerSelectedString(null, 1), /tuner/);
+    assert.throws(() => Core.setTunerPlaying(null, false), /tuner/);
+  });
+
+  it("defensive fallbacks for empty / mismatched string catalogs", () => {
+    const empty = { id: "empty-test", label: "Empty", shortLabel: "—", strings: [] };
+    const weird = {
+      id: "weird-test",
+      label: "Weird",
+      shortLabel: "X",
+      strings: [{ stringNumber: 9, name: "X0", midi: 60 }],
+    };
+    Core.GUITAR_TUNINGS.push(empty, weird);
+    try {
+      const emptyTuner = Core.createTuner({ tuningId: "empty-test" });
+      assert.equal(Core.selectedGuitarString(emptyTuner), null);
+      assert.match(Core.tunerStatusLine(emptyTuner), /Empty/);
+      assert.match(Core.tunerStatusLine(emptyTuner), /A4=/);
+
+      const weirdTuner = Core.createTuner({ tuningId: "weird-test", selectedStringNumber: 6 });
+      const fallback = Core.selectedGuitarString(weirdTuner);
+      assert.equal(fallback.name, "X0");
+      assert.equal(fallback.stringNumber, 9);
+    } finally {
+      Core.GUITAR_TUNINGS.pop();
+      Core.GUITAR_TUNINGS.pop();
+    }
+  });
+
+  it("sanitizeSettings includes tuner fields", () => {
+    const s = Core.sanitizeSettings({
+      default_tuning: "open-g",
+      concert_pitch_hz: 432,
+      tone_duration_ms: 3000,
+    });
+    assert.equal(s.default_tuning, "open-g");
+    assert.equal(s.concert_pitch_hz, 432);
+    assert.equal(s.tone_duration_ms, 3000);
+
+    const bad = Core.sanitizeSettings({ default_tuning: "nope", concert_pitch_hz: 1 });
+    assert.equal(bad.default_tuning, "standard");
+    assert.equal(bad.concert_pitch_hz, Core.LIMITS.concertPitchMin);
   });
 });
